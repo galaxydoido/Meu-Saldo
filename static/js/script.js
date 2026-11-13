@@ -36,18 +36,20 @@ function filtrarTarefas() {
 }
 
 // ---------- Confirmar Exclusao de Tarefa ----------
-function confirmarExclusao(id, titulo) {
+// A URL vem do template ({% url 'excluir_tarefa' ... %}) e o envio e feito por POST.
+function confirmarExclusao(url, titulo) {
     const modal = new bootstrap.Modal(document.getElementById('modalConfirmarExclusao'));
     const corpo = document.getElementById('corpoModalExclusao');
-    const btnConfirmar = document.getElementById('btnConfirmarExclusao');
+    const form = document.getElementById('formExclusao');
 
     corpo.innerHTML = `
         <p>Tem certeza que deseja excluir a tarefa:</p>
-        <p class="fw-bold text-danger"><i class="bi bi-exclamation-triangle"></i> ${titulo}</p>
+        <p class="fw-bold text-danger"><i class="bi bi-exclamation-triangle"></i> <span id="tituloExclusao"></span></p>
         <p class="text-muted small">Esta acao nao pode ser desfeita.</p>
     `;
+    document.getElementById('tituloExclusao').textContent = titulo;
 
-    btnConfirmar.href = `/tarefas/${id}/excluir/`;
+    form.action = url;
     modal.show();
 }
 
@@ -92,14 +94,15 @@ function atualizarContadores() {
 // ---------- Destacar Tarefa com Prazo Proximo ----------
 function destacarPrazos() {
     const hoje = new Date();
-    const tresDias = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    const tresDias = new Date(hoje);
     tresDias.setDate(hoje.getDate() + 3);
 
     const linhas = document.querySelectorAll('#tabelaTarefas tbody tr');
 
     linhas.forEach(function (linha) {
         const colunaPrazo = linha.getElementsByTagName('td')[3];
-        if (!colunaPrazo) return;
+        if (!colunaPrazo || !linha.getElementsByTagName('td')[4]) return;
 
         const textoPrazo = colunaPrazo.textContent.trim();
         if (!textoPrazo) return;
@@ -120,18 +123,6 @@ function destacarPrazos() {
             }
         }
     });
-}
-
-// ---------- Alternar Status da Tarefa ----------
-function alternarStatus(id, statusAtual) {
-    const novosStatus = {
-        'pendente': 'em_andamento',
-        'em_andamento': 'concluida',
-        'concluida': 'pendente'
-    };
-
-    const novoStatus = novosStatus[statusAtual] || 'pendente';
-    window.location.href = `/tarefas/${id}/alterar-status/?novo_status=${novoStatus}`;
 }
 
 // ---------- Limpar Busca ----------
@@ -172,8 +163,24 @@ document.addEventListener('keydown', function (e) {
     }
 });
 
+// ---------- Mostrar/Ocultar senha (botoes .btn-ver-senha) ----------
+function configurarVerSenha() {
+    document.querySelectorAll('.btn-ver-senha').forEach(function (botao) {
+        botao.addEventListener('click', function () {
+            const input = document.getElementById(botao.dataset.alvo);
+            const icone = botao.querySelector('i');
+            const mostrar = input.type === 'password';
+            input.type = mostrar ? 'text' : 'password';
+            icone.classList.toggle('bi-eye', !mostrar);
+            icone.classList.toggle('bi-eye-slash', mostrar);
+        });
+    });
+}
+
 // ---------- Inicializacao ----------
 document.addEventListener('DOMContentLoaded', function () {
+    configurarVerSenha();
+
     // Atualiza contadores ao carregar
     atualizarContadores();
 

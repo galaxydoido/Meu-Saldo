@@ -13,6 +13,8 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 from pathlib import Path
 import os
 from dotenv import load_dotenv
+from django.contrib.messages import constants as messages
+from django.core.exceptions import ImproperlyConfigured
 
 load_dotenv()
 
@@ -24,10 +26,14 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = str(os.getenv('SECRET_KEY'))
+SECRET_KEY = os.getenv('SECRET_KEY')
+if not SECRET_KEY:
+    raise ImproperlyConfigured(
+        "Defina SECRET_KEY no arquivo .env (copie o .env.example para .env)."
+    )
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv('DEBUG', 'True') == 'True'
 
 ALLOWED_HOSTS = []
 
@@ -60,7 +66,7 @@ ROOT_URLCONF = 'setup.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [os.path.join(BASE_DIR, 'templates')],
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -121,6 +127,19 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = '/static/'
+STATICFILES_DIRS = [BASE_DIR / 'static']   # pasta central de CSS/JS/imagens
+STATIC_ROOT = BASE_DIR / 'staticfiles'      # destino do collectstatic (deploy)
+
+
+# Autenticacao
+LOGIN_URL = 'login'
+LOGIN_REDIRECT_URL = 'lista_tarefas'
+LOGOUT_REDIRECT_URL = 'login'
+
+# Mensagens: o Bootstrap usa "danger" no lugar de "error"
+MESSAGE_TAGS = {
+    messages.ERROR: 'danger',
+}
 
 
 # Email

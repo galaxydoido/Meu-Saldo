@@ -1,255 +1,170 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gerenciador de Tarefas</title>
+{% extends 'base.html' %}
 
-    <!-- Bootstrap CSS via CDN -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+{% block title %}Minhas Tarefas - Gerenciador de Tarefas{% endblock %}
 
-    <!-- Bootstrap Icons via CDN -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+{% block content %}
 
-    <!-- CSS local via Django static -->
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+<!-- Cards de resumo -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card text-white bg-primary shadow-sm">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="card-subtitle mb-1 text-white-50">Total</h6>
+                    <h2 class="card-title mb-0" id="contador-total">{{ contadores.total }}</h2>
+                </div>
+                <i class="bi bi-clipboard-check fs-1"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-warning shadow-sm">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="card-subtitle mb-1 text-white-50">Pendentes</h6>
+                    <h2 class="card-title mb-0" id="contador-pendentes">{{ contadores.pendentes }}</h2>
+                </div>
+                <i class="bi bi-clock-history fs-1"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-info shadow-sm">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="card-subtitle mb-1 text-white-50">Em Andamento</h6>
+                    <h2 class="card-title mb-0" id="contador-andamento">{{ contadores.andamento }}</h2>
+                </div>
+                <i class="bi bi-arrow-repeat fs-1"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-success shadow-sm">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="card-subtitle mb-1 text-white-50">Concluidas</h6>
+                    <h2 class="card-title mb-0" id="contador-concluidas">{{ contadores.concluidas }}</h2>
+                </div>
+                <i class="bi bi-check2-circle fs-1"></i>
+            </div>
+        </div>
+    </div>
+</div>
 
-</head>
-<body>
-
-    <!-- Header / Navbar -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
-        <div class="container">
-            <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'lista_tarefas' %}">
-                <img src="{% static 'img/logo.png' %}" alt="Logo" width="32" height="32">
-                <span class="fw-bold">Gerenciador de Tarefas</span>
-            </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navContent">
-                <span class="navbar-toggler-icon"></span>
+<!-- Barra de acoes -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0"><i class="bi bi-list-task text-primary"></i> Minhas Tarefas</h4>
+    <div class="d-flex gap-2">
+        <div class="input-group input-group-sm" style="width: 250px;">
+            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+            <input type="text" class="form-control" id="buscaTarefa" placeholder="Buscar tarefa...">
+            <button class="btn btn-outline-secondary d-none" type="button" id="btnLimparBusca" onclick="limparBusca()">
+                <i class="bi bi-x-lg"></i>
             </button>
-            <div class="collapse navbar-collapse" id="navContent">
-                <ul class="navbar-nav ms-auto">
-                    <li class="nav-item">
-                        <a class="nav-link active" href="{% url 'lista_tarefas' %}">
-                            <i class="bi bi-list-task"></i> Tarefas
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'form_tarefa' %}">
-                            <i class="bi bi-plus-circle"></i> Nova Tarefa
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#" aria-disabled="true" tabindex="-1" title="Funcionalidade ainda não implementada">
-                            <i class="bi bi-tags"></i> Categorias
-                        </a>
-                    </li>
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
-                            <i class="bi bi-person-circle"></i> {{ user.username }}
-                        </a>
-                        <ul class="dropdown-menu dropdown-menu-end">
-                            <li><a class="dropdown-item" href="#" aria-disabled="true" tabindex="-1" title="Funcionalidade ainda não implementada"><i class="bi bi-person"></i> Meu Perfil</a></li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item text-danger" href="#" aria-disabled="true" tabindex="-1" title="Funcionalidade ainda não implementada"><i class="bi bi-box-arrow-right"></i> Sair</a></li>
-                        </ul>
-                    </li>
-                </ul>
-            </div>
         </div>
-    </nav>
+        <a href="{% url 'form_tarefa' %}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg"></i> Nova Tarefa
+        </a>
+    </div>
+</div>
 
-    <!-- Main Content -->
-    <main class="container py-4">
+<!-- Tabela de tarefas -->
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 align-middle" id="tabelaTarefas">
+            <thead class="table-light">
+                <tr>
+                    <th width="40">#</th>
+                    <th>Titulo</th>
+                    <th>Categoria</th>
+                    <th>Prazo</th>
+                    <th>Status</th>
+                    <th>Prioridade</th>
+                    <th width="150" class="text-center">Acoes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tarefa in tarefas %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ tarefa.titulo }}</td>
+                    <td><span class="badge bg-secondary"><i class="bi bi-tag"></i> {{ tarefa.categoria.nome }}</span></td>
+                    <td>{{ tarefa.prazo|date:"d/m/Y" }}</td>
+                    <td>
+                        {% if tarefa.status == 'C' %}
+                            <span class="badge bg-success">{{ tarefa.get_status_display }}</span>
+                        {% elif tarefa.status == 'EA' %}
+                            <span class="badge bg-info text-dark">{{ tarefa.get_status_display }}</span>
+                        {% else %}
+                            <span class="badge bg-warning text-dark">{{ tarefa.get_status_display }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if tarefa.prioridade == 'A' %}
+                            <span class="badge text-bg-danger">{{ tarefa.get_prioridade_display }}</span>
+                        {% elif tarefa.prioridade == 'M' %}
+                            <span class="badge text-bg-secondary">{{ tarefa.get_prioridade_display }}</span>
+                        {% else %}
+                            <span class="badge text-bg-light border">{{ tarefa.get_prioridade_display }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        <form method="POST" action="{% url 'alterar_status' tarefa.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-success btn-sm" title="Avançar status">
+                                <i class="bi bi-check2-circle"></i>
+                            </button>
+                        </form>
+                        <a href="{% url 'editar_tarefa' tarefa.pk %}" class="btn btn-outline-primary btn-sm" title="Editar">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <button type="button" class="btn btn-outline-danger btn-sm" title="Excluir"
+                                data-url="{% url 'excluir_tarefa' tarefa.pk %}"
+                                data-titulo="{{ tarefa.titulo }}"
+                                onclick="confirmarExclusao(this.dataset.url, this.dataset.titulo)">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">
+                        Nenhuma tarefa cadastrada. <a href="{% url 'form_tarefa' %}">Crie a primeira!</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
 
-        <!-- Cards de resumo -->
-        <div class="row g-3 mb-4">
-            <div class="col-md-3">
-                <div class="card text-white bg-primary shadow-sm">
-                    <div class="card-body d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="card-subtitle mb-1 text-white-50">Total</h6>
-                            <h2 class="card-title mb-0" id="contador-total">12</h2>
-                        </div>
-                        <i class="bi bi-clipboard-check fs-1"></i>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card text-white bg-warning shadow-sm">
-                    <div class="card-body d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="card-subtitle mb-1 text-white-50">Pendentes</h6>
-                            <h2 class="card-title mb-0"  id="contador-pendentes">5</h2>
-                        </div>
-                        <i class="bi bi-clock-history fs-1"></i>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card text-white bg-info shadow-sm">
-                    <div class="card-body d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="card-subtitle mb-1 text-white-50">Em Andamento</h6>
-                            <h2 class="card-title mb-0" id="contador-andamento">3</h2>
-                        </div>
-                        <i class="bi bi-arrow-repeat fs-1"></i>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card text-white bg-success shadow-sm">
-                    <div class="card-body d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="card-subtitle mb-1 text-white-50">Concluidas</h6>
-                            <h2 class="card-title mb-0" id="contador-concluidas">4</h2>
-                        </div>
-                        <i class="bi bi-check2-circle fs-1"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
+<!-- Mensagem quando a busca nao encontra resultados -->
+<div id="semResultados" class="text-center py-4 d-none">
+    <i class="bi bi-inbox fs-1 text-muted"></i>
+    <p class="text-muted mt-2">Nenhuma tarefa encontrada.</p>
+</div>
 
-        <!-- Barra de acoes -->
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h4 class="mb-0"><i class="bi bi-list-task text-primary"></i> Minhas Tarefas</h4>
-            <div class="d-flex gap-2">
-                <div class="input-group input-group-sm" style="width: 250px;">
-                    <span class="input-group-text bg-white">
-                        <i class="bi bi-search"></i>
-                    </span>
-                    <input type="text" class="form-control" id="buscaTarefa" placeholder="Buscar tarefa...">
-                    <button class="btn btn-outline-secondary d-none" type="button" id="btnLimparBusca" onclick="limparBusca()">
-                        <i class="bi bi-x-lg"></i>
+<!-- Modal de confirmacao de exclusao -->
+<div class="modal fade" id="modalConfirmarExclusao" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Excluir tarefa</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="corpoModalExclusao"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <form method="POST" id="formExclusao" action="">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-trash"></i> Excluir
                     </button>
-                </div>
-<a href="/nova/" class="btn btn-primary btn-sm">
-    <i class="bi bi-plus-lg"></i> Nova Tarefa
-</a>
-
+                </form>
             </div>
         </div>
+    </div>
+</div>
 
-        <!-- Tabela de tarefas -->
-        <div class="card shadow-sm">
-            <div class="card-body p-0">
-                <table class="table table-hover mb-0 align-middle" id="tabelaTarefas">
-                    <thead class="table-light">
-                        <tr>
-                            <th width="40">#</th>
-                            <th>Titulo</th>
-                            <th>Categoria</th>
-                            <th>Prazo</th>
-                            <th>Status</th>
-                            <th width="120" class="text-center">Acoes</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>1</td>
-                            <td>Estudar Django - Templates e Static</td>
-                            <td><span class="badge bg-secondary"><i class="bi bi-book"></i> Estudo</span></td>
-                            <td>15/08/2026</td>
-                            <td><span class="badge bg-warning text-dark">Pendente</span></td>
-                            <td class="text-center">
-                                <a href="#" class="btn btn-outline-primary btn-sm" title="Editar">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-                                <a href="#" class="btn btn-outline-danger btn-sm" title="Excluir">
-                                    <i class="bi bi-trash"></i>
-                                </a>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>2</td>
-                            <td>Entregar trabalho de PDS</td>
-                            <td><span class="badge bg-info text-dark"><i class="bi bi-briefcase"></i> Trabalho</span></td>
-                            <td>20/08/2026</td>
-                            <td><span class="badge bg-info text-dark">Em Andamento</span></td>
-                            <td class="text-center">
-                                <a href="#" class="btn btn-outline-primary btn-sm" title="Editar">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-                                <a href="#" class="btn btn-outline-danger btn-sm" title="Excluir">
-                                    <i class="bi bi-trash"></i>
-                                </a>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>3</td>
-                            <td>Configurar ambiente virtual</td>
-                            <td><span class="badge bg-success"><i class="bi bi-gear"></i> Configuracao</span></td>
-                            <td>13/08/2026</td>
-                            <td><span class="badge bg-success">Concluida</span></td>
-                            <td class="text-center">
-                                <a href="#" class="btn btn-outline-primary btn-sm" title="Editar">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-                                <a href="#" class="btn btn-outline-danger btn-sm" title="Excluir">
-                                    <i class="bi bi-trash"></i>
-                                </a>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>4</td>
-                            <td>Revisar pull requests do grupo</td>
-                            <td><span class="badge bg-secondary"><i class="bi bi-book"></i> Estudo</span></td>
-                            <td>18/08/2026</td>
-                            <td><span class="badge bg-warning text-dark">Pendente</span></td>
-                            <td class="text-center">
-                                <a href="#" class="btn btn-outline-primary btn-sm" title="Editar">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-                                <a href="#" class="btn btn-outline-danger btn-sm" title="Excluir">
-                                    <i class="bi bi-trash"></i>
-                                </a>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>5</td>
-                            <td>Documentar o projeto no README</td>
-                            <td><span class="badge bg-info text-dark"><i class="bi bi-briefcase"></i> Trabalho</span></td>
-                            <td>22/08/2026</td>
-                            <td><span class="badge bg-info text-dark">Em Andamento</span></td>
-                            <td class="text-center">
-                                <a href="#" class="btn btn-outline-primary btn-sm" title="Editar">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-                                <a href="#" class="btn btn-outline-danger btn-sm" title="Excluir">
-                                    <i class="bi bi-trash"></i>
-                                </a>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- Mensagem quando nao ha resultados -->
-        <div id="semResultados" class="text-center py-4 d-none">
-            <i class="bi bi-inbox fs-1 text-muted"></i>
-            <p class="text-muted mt-2">Nenhuma tarefa encontrada.</p>
-        </div>
-
-    </main>
-
-    <!-- Footer -->
-    <footer class="bg-dark text-white-50 py-3 mt-auto">
-        <div class="container text-center">
-            <small>
-                Sistema de Gerenciamento de Tarefas - Projeto Didatico 2026<br>
-                <i class="bi bi-github"></i> Desenvolvido com Django + Bootstrap
-            </small>
-        </div>
-    </footer>
-
-    <!-- Bootstrap JS via CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
-    <!-- JS local via Django static -->
-    <script src="{% static 'js/script.js' %}"></script>
-
-
-</body>
-</html>
+{% endblock %}
