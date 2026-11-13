@@ -258,4 +258,4 @@ Além das funcionalidades RF03 a RF12 da tabela acima, a documentação prevê c
 | Kellyane Pereira da Silva | Desenvolvimento |
 | João Ricardo Dantas Mendes | Desenvolvimento |
 
-**Disciplina:** Projeto de Desenvolvimento de Software — **Professora:** Camila Taumaturgo
+**Disciplina:** Projeto de Desenvolvimento de Software — **Professora:** Camila Taumaturgo. Raquel Lopes
