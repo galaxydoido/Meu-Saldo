@@ -35,7 +35,7 @@ if not SECRET_KEY:
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'True') == 'True'
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['localhost','127.0.0.1']
 
 
 # Application definition
@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'tarefas',
     'usuarios',
+    'financeira',
 ]
 
 MIDDLEWARE = [
@@ -73,6 +74,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'financeira.context_processors.meu_saldo',
             ],
         },
     },
@@ -133,7 +135,7 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'      # destino do collectstatic (deploy)
 
 # Autenticacao
 LOGIN_URL = 'login'
-LOGIN_REDIRECT_URL = 'lista_tarefas'
+LOGIN_REDIRECT_URL = 'dashboard'
 LOGOUT_REDIRECT_URL = 'login'
 
 # Mensagens: o Bootstrap usa "danger" no lugar de "error"

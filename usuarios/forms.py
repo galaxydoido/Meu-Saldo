@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
+from django.utils import timezone
 
 
 class CadastroForms(forms.Form):  # formulario da tela de criacao de conta
@@ -22,6 +23,8 @@ class CadastroForms(forms.Form):  # formulario da tela de criacao de conta
             'autocomplete': 'email',
         }),
     )
+    nascimento = forms.DateField(label='Data de nascimento', widget=forms.DateInput(attrs={'class':'form-control','type':'date'}))
+    email_responsavel = forms.EmailField(label='E-mail do responsável (se menor de idade)', required=False, widget=forms.EmailInput(attrs={'class':'form-control','placeholder':'responsavel@email.com'}))
     senha = forms.CharField(
         label='Senha',
         widget=forms.PasswordInput(attrs={
@@ -57,5 +60,12 @@ class CadastroForms(forms.Form):  # formulario da tela de criacao de conta
 
         if senha and confirmar_senha and senha != confirmar_senha:
             self.add_error('confirmar_senha', 'As senhas não coincidem.')
+        nascimento = cleaned_data.get('nascimento')
+        email_resp = cleaned_data.get('email_responsavel', '').strip()
+        if nascimento:
+            from datetime import date
+            idade = date.today().year - nascimento.year - ((date.today().month, date.today().day) < (nascimento.month, nascimento.day))
+            if idade < 18 and not email_resp:
+                self.add_error('email_responsavel', 'Para menores de 18 anos, informe o e-mail do responsável legal.')
 
         return cleaned_data
