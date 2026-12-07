@@ -48,6 +48,9 @@ class CadastroForms(forms.Form):  # formulario da tela de criacao de conta
             raise forms.ValidationError('Já existe uma conta com este e-mail.')
         return email
 
+    def clean_email_responsavel(self):
+        return self.cleaned_data['email_responsavel'].strip().lower()
+
     def clean_senha(self):
         senha = self.cleaned_data['senha']
         validate_password(senha)  # regras definidas em AUTH_PASSWORD_VALIDATORS
@@ -63,8 +66,8 @@ class CadastroForms(forms.Form):  # formulario da tela de criacao de conta
         nascimento = cleaned_data.get('nascimento')
         email_resp = cleaned_data.get('email_responsavel', '').strip()
         if nascimento:
-            from datetime import date
-            idade = date.today().year - nascimento.year - ((date.today().month, date.today().day) < (nascimento.month, nascimento.day))
+            hoje = timezone.localdate()
+            idade = hoje.year - nascimento.year - ((hoje.month, hoje.day) < (nascimento.month, nascimento.day))
             if idade < 18 and not email_resp:
                 self.add_error('email_responsavel', 'Para menores de 18 anos, informe o e-mail do responsável legal.')
 

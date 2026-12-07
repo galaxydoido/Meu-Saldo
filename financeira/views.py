@@ -1,4 +1,3 @@
-from datetime import date
 from decimal import Decimal, InvalidOperation
 from functools import wraps
 from uuid import UUID
@@ -6,14 +5,16 @@ from uuid import UUID
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Sum, Q
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_http_methods
 
-from .forms import TransacaoForm, MetaForm, LimiteForm
+from .forms import TransacaoForm, MetaForm, LimiteForm, CategoriaFinanceiraForm
 from .models import (Alerta, CategoriaFinanceira, Transacao, LimiteCategoria,
                      MetaFinanceira, VinculoResponsavel)
-from .servicos import conta_ativa, eh_menor, verificar_alertas
+from .servicos import conta_ativa, eh_menor, verificar_alertas, enviar_convite_responsavel
 
 DEFAULTS=[('Mesada','R','💵'),('Salário','R','💼'),('Presente','R','🎁'),('Outros ganhos','R','✨'),('Alimentação','D','🍔'),('Transporte','D','🚌'),('Lazer','D','🎮'),('Compras','D','🛍️'),('Educação','D','📚'),('Saúde','D','🩺'),('Contas','D','🏠'),('Outros gastos','D','📦')]
 MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
@@ -221,14 +222,62 @@ def limites(request):
             return redirect('limites')
     else:
         form = LimiteForm(usuario=request.user)
-    m = date.today().month
-    y = date.today().year
+    m = timezone.localdate().month
+    y = timezone.localdate().year
     rows = []
     for l in qs:
         spent = Transacao.objects.filter(usuario=request.user, tipo='D', categoria=l.categoria,
                                          data__month=m, data__year=y).aggregate(v=Sum('valor'))['v'] or 0
         rows.append({'limite': l, 'spent': spent, 'pct': min(100, int(spent / l.valor * 100)) if l.valor else 0})
     return render(request, 'financeira/limites.html', {'form': form, 'rows': rows})
+
+
+@login_required
+@conta_ativa_required
+def categorias(request):
+    categorias_usuario(request.user)
+    if request.method == 'POST':
+        form = CategoriaFinanceiraForm(request.POST, usuario=request.user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Categoria criada.')
+            return redirect('categorias_financeiras')
+    else:
+        form = CategoriaFinanceiraForm(usuario=request.user)
+    proprias = CategoriaFinanceira.objects.filter(usuario=request.user)
+    em_uso = set(Transacao.objects.filter(usuario=request.user).values_list('categoria_id', flat=True))
+    return render(request, 'financeira/categorias.html', {
+        'form': form, 'categorias': proprias, 'categorias_em_uso': em_uso,
+        'padrao': CategoriaFinanceira.objects.filter(usuario__isnull=True),
+    })
+
+
+@login_required
+@conta_ativa_required
+def editar_categoria(request, pk):
+    categoria = get_object_or_404(CategoriaFinanceira, pk=pk, usuario=request.user)
+    if request.method == 'POST':
+        form = CategoriaFinanceiraForm(request.POST, instance=categoria, usuario=request.user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Categoria atualizada.')
+            return redirect('categorias_financeiras')
+    else:
+        form = CategoriaFinanceiraForm(instance=categoria, usuario=request.user)
+    return render(request, 'financeira/categoria_form.html', {'form': form, 'titulo': 'Editar categoria'})
+
+
+@login_required
+@conta_ativa_required
+@require_POST
+def excluir_categoria(request, pk):
+    categoria = get_object_or_404(CategoriaFinanceira, pk=pk, usuario=request.user)
+    if Transacao.objects.filter(usuario=request.user, categoria=categoria).exists():
+        messages.error(request, 'Esta categoria tem movimentações. Altere essas movimentações antes de excluí-la.')
+    else:
+        categoria.delete()
+        messages.success(request, 'Categoria excluída.')
+    return redirect('categorias_financeiras')
 
 
 @login_required
@@ -292,8 +341,16 @@ def parental(request):
                 messages.error(request, 'Código de convite inválido.')
                 return redirect('parental')
         if email and menor:
+            try:
+                validate_email(email)
+            except ValidationError:
+                messages.error(request, 'Informe um e-mail válido para o responsável.')
+                return redirect('parental')
             v, _ = VinculoResponsavel.objects.get_or_create(jovem=request.user, email_responsavel=email)
-            messages.success(request, f'Convite criado. Compartilhe este código/link com seu responsável: {v.token}')
+            if enviar_convite_responsavel(request, v):
+                messages.success(request, 'Convite enviado. Se o e-mail não estiver configurado, compartilhe o código exibido abaixo.')
+            else:
+                messages.warning(request, 'Não foi possível enviar o e-mail. Compartilhe o código exibido abaixo com seu responsável.')
             return redirect('parental')
     monitorados = VinculoResponsavel.objects.filter(responsavel=request.user, confirmado=True).select_related('jovem')
     resumo = []
@@ -301,22 +358,39 @@ def parental(request):
         t = Transacao.objects.filter(usuario=v.jovem)
         r = t.filter(tipo='R').aggregate(v=Sum('valor'))['v'] or 0
         d = t.filter(tipo='D').aggregate(v=Sum('valor'))['v'] or 0
-        resumo.append({'jovem': v.jovem, 'saldo': r - d, 'transacoes': t[:5]})
+        resumo.append({'jovem': v.jovem, 'saldo': r - d, 'transacoes': t[:5], 'vinculo': v})
     return render(request, 'financeira/parental.html', {
         'perfil': perfil, 'vinculos': vinculos, 'monitorados': resumo,
         'menor': menor, 'acordo_confirmado': conta_ativa(request.user)})
 
 
 @login_required
+@require_http_methods(['GET', 'POST'])
 def aceitar_vinculo(request, token):
     v = get_object_or_404(VinculoResponsavel, token=token)
     if request.user.email.lower() != v.email_responsavel.lower():
         messages.error(request, 'Este convite foi enviado para outro e-mail.')
         return redirect('parental')
-    v.responsavel = request.user
-    v.confirmado = True
-    v.save()
-    messages.success(request, 'Vínculo parental confirmado.')
+    if request.method == 'POST':
+        if v.confirmado:
+            messages.info(request, 'Este vínculo já foi confirmado.')
+        else:
+            v.responsavel = request.user
+            v.confirmado = True
+            v.save(update_fields=['responsavel', 'confirmado'])
+            messages.success(request, 'Vínculo parental confirmado.')
+        return redirect('parental')
+    return render(request, 'financeira/confirmar_vinculo.html', {'vinculo': v})
+
+
+@login_required
+@require_POST
+def revogar_vinculo(request, pk):
+    vinculo = get_object_or_404(
+        VinculoResponsavel.objects.filter(Q(jovem=request.user) | Q(responsavel=request.user)), pk=pk,
+    )
+    vinculo.delete()
+    messages.warning(request, 'Vínculo encerrado. O jovem precisará de uma nova confirmação para reativar a conta.')
     return redirect('parental')
 
 
