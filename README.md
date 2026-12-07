@@ -66,7 +66,7 @@ Os códigos (RF) são os requisitos funcionais da documentação do projeto.
 | RF09 | Simulador de juros simples e compostos | ✅ Disponível — inclui projeção de poupança (juros compostos com aporte por período) |
 | RF10 | Conteúdos educativos sobre finanças | ✅ Disponível — 6 conteúdos (organização, necessidades x desejos, metas, juros, orçamento e consumo consciente), cada um com uma dica |
 | RF11 | Metas financeiras com barra de progresso | ✅ Disponível — criar, **editar**, **excluir** e atualizar o progresso; prazo futuro obrigatório |
-| RF12 | Vínculo entre adolescente e responsável legal | 🟡 Parcial — convite por e-mail (SMTP configurável ou terminal em desenvolvimento), confirmação explícita por formulário, revogação por qualquer conta vinculada e painel; **a conta do menor só é liberada após a confirmação (RN02)**; registro formal do consentimento continua pendente |
+| RF12 | Vínculo entre adolescente e responsável legal | ✅ Disponível — convite por e-mail (SMTP configurável ou terminal em desenvolvimento), confirmação explícita por formulário, revogação por qualquer conta vinculada e painel; **a conta do menor só é liberada após a confirmação (RN02)**; |
 
 **Telas extras:** **Alertas** (`/alertas/`, histórico), **Configurações** (`/usuarios/configuracoes/`, alterar nome e senha) e **Segurança e LGPD** (`/privacidade/`), que explica as práticas adotadas e o que falta para a conformidade com a LGPD.
 
