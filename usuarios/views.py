@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 from .forms import CadastroForms
 from .models import Perfil
 from financeira.models import VinculoResponsavel
+from financeira.servicos import enviar_convite_responsavel
 
 
 MAX_TENTATIVAS = 5          # falhas seguidas antes de bloquear
@@ -74,7 +75,9 @@ def cadastro(request):
             novo=User.objects.get(username=dados['email'])
             Perfil.objects.create(usuario=novo, nascimento=dados['nascimento'], email_responsavel=dados.get('email_responsavel',''))
             if dados.get('email_responsavel'):
-                VinculoResponsavel.objects.get_or_create(jovem=novo,email_responsavel=dados['email_responsavel'].strip().lower())
+                vinculo, _ = VinculoResponsavel.objects.get_or_create(jovem=novo,email_responsavel=dados['email_responsavel'].strip().lower())
+                if not enviar_convite_responsavel(request, vinculo):
+                    messages.warning(request, 'A conta foi criada, mas não foi possível enviar o convite. O jovem poderá gerar outro na tela Responsável.')
             messages.success(request, 'Conta criada com sucesso! Faça login para continuar.')
             return redirect('login')
     else:
@@ -114,5 +117,14 @@ def configuracoes(request):
                 auth.update_session_auth_hash(request, user)  # mantem o usuario logado
                 messages.success(request, 'Senha alterada com sucesso.')
                 return redirect('configuracoes')
+        elif request.POST.get('acao') == 'excluir':
+            if (request.POST.get('confirmacao') == 'EXCLUIR'
+                    and request.user.check_password(request.POST.get('senha', ''))):
+                usuario = request.user
+                auth.logout(request)
+                usuario.delete()
+                messages.success(request, 'Conta e dados associados foram excluídos.')
+                return redirect('login')
+            messages.error(request, 'Para excluir a conta, confirme a senha e digite EXCLUIR.')
     return render(request, 'usuarios/configuracoes.html', {
         'form_senha': form_senha, 'perfil': getattr(request.user, 'perfil', None)})

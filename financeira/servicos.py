@@ -1,10 +1,13 @@
-from datetime import date
 from django.db.models import Sum
+from django.utils import timezone
+from django.conf import settings
+from django.core.mail import send_mail
+from django.urls import reverse
 from .models import Alerta, LimiteCategoria, Transacao, VinculoResponsavel
 
 
 def idade(nascimento, hoje=None):
-    hoje = hoje or date.today()
+    hoje = hoje or timezone.localdate()
     return hoje.year - nascimento.year - ((hoje.month, hoje.day) < (nascimento.month, nascimento.day))
 
 
@@ -18,6 +21,20 @@ def conta_ativa(user):
     if not eh_menor(user):
         return True
     return VinculoResponsavel.objects.filter(jovem=user, confirmado=True).exists()
+
+
+def enviar_convite_responsavel(request, vinculo):
+    link = request.build_absolute_uri(reverse('aceitar_vinculo', args=[vinculo.token]))
+    try:
+        send_mail(
+            'Convite para acompanhar uma conta no Meu Saldo',
+            f'Um jovem convidou você para confirmar o vínculo de responsável no Meu Saldo. '
+            f'Entre na sua conta usando {vinculo.email_responsavel} e confirme o convite neste link: {link}',
+            settings.DEFAULT_FROM_EMAIL, [vinculo.email_responsavel], fail_silently=False,
+        )
+        return True
+    except Exception:
+        return False
 
 
 def verificar_alertas(usuario, categoria, data):

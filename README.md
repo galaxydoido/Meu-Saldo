@@ -2,7 +2,7 @@
 
 Plataforma web **educativa** de organização financeira para jovens e adolescentes: registrar ganhos e gastos, definir limites e metas e aprender a lidar com dinheiro desde cedo, **sem realizar transações financeiras reais**.
 
-> **Status do projeto: protótipo funcional em desenvolvimento.** Todas as funcionalidades principais (RF01 a RF12) já têm uma versão implementada e navegável. Algumas ainda estão **parciais** (por exemplo, envio real de e-mail e categorias personalizadas); os detalhes estão na tabela de [Funcionalidades](#funcionalidades) e em [Limitações conhecidas](#limitações-conhecidas).
+> **Status do projeto: protótipo funcional em desenvolvimento.** Todas as funcionalidades principais (RF01 a RF12) já têm uma versão implementada e navegável. O vínculo parental ainda precisa de consentimento formal e revogação; detalhes estão na tabela de [Funcionalidades](#funcionalidades) e em [Limitações conhecidas](#limitações-conhecidas).
 
 Projeto da disciplina de Projeto de Desenvolvimento de Software (PDS 2026) — IFRN, Campus São Gonçalo do Amarante.
 
@@ -59,14 +59,14 @@ Os códigos (RF) são os requisitos funcionais da documentação do projeto.
 | RF02 | Login com e-mail e senha, "manter sessão ativa", logout, **redefinição de senha por e-mail** e **bloqueio após 5 tentativas inválidas** | ✅ Disponível — *em desenvolvimento o e-mail de redefinição aparece no terminal; o bloqueio dura 15 minutos e vale por combinação de IP e e-mail* |
 | RF03 | Registro de receitas (criar, editar, excluir) | ✅ Disponível |
 | RF04 | Registro de despesas (criar, editar, excluir) | ✅ Disponível |
-| RF05 | Categorização de receitas e despesas | 🟡 Parcial — 12 categorias padrão (4 de receita e 8 de despesa) com ícone; *ainda não há tela para criar categorias próprias* |
+| RF05 | Categorização de receitas e despesas | ✅ Disponível — 12 categorias padrão e categorias próprias por usuário, com tipo e ícone |
 | RF06 | Dashboard com gráficos e resumos financeiros | ✅ Disponível — saldo, entradas, saídas, gastos do mês, movimentações recentes, metas, **gráfico de linha com a evolução mensal de receitas e despesas** e gráfico de rosca das despesas por categoria |
 | RF07 | Definição de limites de gastos por categoria | ✅ Disponível — limite mensal recorrente por categoria de despesa |
 | RF08 | Alertas de limite atingido (aviso aos 80% e aos 100%) | ✅ Disponível — aviso na hora do registro, painel no dashboard e **histórico gravado** na tela Alertas (com contador de não lidos no menu) |
 | RF09 | Simulador de juros simples e compostos | ✅ Disponível — inclui projeção de poupança (juros compostos com aporte por período) |
 | RF10 | Conteúdos educativos sobre finanças | ✅ Disponível — 6 conteúdos (organização, necessidades x desejos, metas, juros, orçamento e consumo consciente), cada um com uma dica |
 | RF11 | Metas financeiras com barra de progresso | ✅ Disponível — criar, **editar**, **excluir** e atualizar o progresso; prazo futuro obrigatório |
-| RF12 | Vínculo entre adolescente e responsável legal | 🟡 Parcial — convite por código, confirmação pelo responsável, status do acordo parental e painel de acompanhamento; **a conta do menor só é liberada após a confirmação (RN02)**; *o envio automático do convite por e-mail ainda não existe* |
+| RF12 | Vínculo entre adolescente e responsável legal | 🟡 Parcial — convite por e-mail (SMTP configurável ou terminal em desenvolvimento), confirmação explícita por formulário, revogação por qualquer conta vinculada e painel; **a conta do menor só é liberada após a confirmação (RN02)**; registro formal do consentimento continua pendente |
 
 **Telas extras:** **Alertas** (`/alertas/`, histórico), **Configurações** (`/usuarios/configuracoes/`, alterar nome e senha) e **Segurança e LGPD** (`/privacidade/`), que explica as práticas adotadas e o que falta para a conformidade com a LGPD.
 
@@ -76,7 +76,7 @@ Os códigos (RF) são os requisitos funcionais da documentação do projeto.
 - **Limites e alertas:** o limite é mensal e recorrente, por categoria de despesa. Ao registrar ou editar uma despesa (ou salvar um limite), o sistema confere o uso do mês: aos 80% grava um alerta preventivo e aos 100% um alerta de limite atingido, cada um uma única vez por categoria e mês. O aviso aparece na hora, no dashboard e no histórico da tela **Alertas**. As cores seguem tons pastéis de laranja, sem vermelho, para orientar sem punir.
 - **Metas:** podem ser editadas e excluídas. O progresso é atualizado manualmente pelo botão "Atualizar progresso" e a meta é marcada como concluída ao atingir o valor alvo (também se o alvo for reduzido até o valor já guardado).
 - **Simulador:** calcula o montante final, os juros e mostra a fórmula usada (simples: `M = C × (1 + i × t)`; compostos: `M = C × (1 + i)^t`; poupança: compostos com aporte no fim de cada período, `M = C × (1 + i)^t + A × ((1 + i)^t − 1) ÷ i`). Todos os valores são fictícios.
-- **Vínculo com responsável (RN02):** ao se cadastrar como menor de 18 anos, o convite ao responsável é criado automaticamente, e o status do **Acordo parental** aparece como *Pendente*. Enquanto o responsável não confirmar, o menor só acessa o painel Responsável, o simulador, os conteúdos educativos e a página de privacidade; dashboard, movimentações, metas, limites e alertas ficam bloqueados. O responsável precisa ter uma conta com **o mesmo e-mail do convite** e informa o código na tela **Responsável**; depois de confirmado, a conta do jovem é liberada e o responsável vê o saldo e as 5 últimas movimentações dele. O item **Responsável** do menu só aparece para menores e para quem é (ou foi convidado como) responsável.
+- **Vínculo com responsável (RN02):** ao se cadastrar como menor de 18 anos, o convite ao responsável é criado e enviado (SMTP, ou terminal no desenvolvimento), e o status do **Acordo parental** aparece como *Pendente*. Enquanto o responsável não confirmar, o menor só acessa o painel Responsável, o simulador, os conteúdos educativos e a página de privacidade; dashboard, movimentações, metas, limites e alertas ficam bloqueados. O responsável precisa ter uma conta com **o mesmo e-mail do convite** e confirmar por formulário; abrir o link não confirma o vínculo. Depois da confirmação, a conta do jovem é liberada e o responsável vê o saldo e as 5 últimas movimentações dele. O item **Responsável** do menu só aparece para menores e para quem é (ou foi convidado como) responsável.
 
 ### Requisitos não funcionais atendidos (parcial)
 
@@ -131,8 +131,8 @@ A documentação de planejamento descreve uma arquitetura cliente-servidor com f
 ### 1. Clonar o repositório
 
 ```bash
-git clone https://github.com/galaxydoido/Projeto-Django-gerenciamento-de-tarefas.git
-cd Projeto-Django-gerenciamento-de-tarefas
+git clone https://github.com/galaxydoido/Meu-Saldo.git
+cd Meu-Saldo
 ```
 
 ### 2. Criar e ativar o ambiente virtual
@@ -178,7 +178,7 @@ copy .env.example .env
 cp .env.example .env
 ```
 
-Para desenvolvimento, **o valor de exemplo já funciona**. Se quiser gerar uma chave própria:
+Gere uma chave própria para desenvolvimento:
 
 ```bash
 python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"
@@ -188,8 +188,10 @@ e cole o resultado em `SECRET_KEY=` dentro do `.env`.
 
 | Variável | Obrigatória | Descrição |
 |---|---|---|
-| `SECRET_KEY` | Sim | Chave secreta do Django. Sem ela o projeto não inicia. |
+| `SECRET_KEY` | Sim | Chave secreta do Django. Gere uma chave própria; não reutilize chaves publicadas. |
 | `DEBUG` | Não | `True` (padrão) para desenvolvimento; `False` em produção. |
+| `ALLOWED_HOSTS` | Não | Hosts separados por vírgula; inclua o domínio do deploy em produção. |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | Não | Configuração SMTP. Sem `EMAIL_HOST`, mensagens são exibidas no terminal do servidor. |
 
 ### 5. Criar o banco de dados
 
@@ -222,7 +224,7 @@ Abra no navegador: **http://127.0.0.1:8000/**
 3. Você cai no **dashboard** (`/`). Pelo menu lateral, acesse **Movimentações**, **Minhas metas**, **Limites**, **Alertas**, **Simulador**, **Aprenda**, **Responsável** (quando aplicável), **Segurança e LGPD** e **Configurações**.
 4. Comece pelo botão **＋ Nova movimentação** para registrar uma receita ou despesa. Depois defina um limite em **Limites** e veja o alerta aparecer no dashboard quando os gastos chegarem a 80% do valor.
 
-**Esqueceu a senha?** Na tela de login, clique em **Esqueci minha senha**. Como o envio real de e-mail não está configurado, o **link de redefinição aparece no terminal** onde o servidor está rodando.
+**Esqueceu a senha?** Na tela de login, clique em **Esqueci minha senha**. Com SMTP configurado no `.env`, a mensagem é enviada por e-mail; sem SMTP, o **link aparece no terminal** onde o servidor está rodando.
 
 Para parar o servidor, use `Ctrl + C` no terminal.
 
@@ -256,12 +258,14 @@ Todas as rotas abaixo exigem login, exceto as de `/usuarios/`.
 | `/metas/<id>/editar/` | Editar meta |
 | `/metas/<id>/excluir/` | Excluir meta (somente POST) |
 | `/limites/` | Definir limites e acompanhar o uso |
+| `/categorias/` | Criar, editar e excluir categorias próprias |
 | `/alertas/` | Histórico de alertas de limite (POST marca todos como lidos) |
 | `/simulador/` | Simulador de juros simples e compostos |
 | `/educativo/` | Conteúdos educativos |
 | `/movimentacoes/nova/?tipo=R` ou `?tipo=D` | Atalho para nova receita ou nova despesa |
 | `/responsavel/` | Acordo parental, convites e vínculo com responsável legal |
 | `/responsavel/aceitar/<código>/` | Confirmação do vínculo pelo responsável |
+| `/responsavel/<id>/revogar/` | Encerrar um vínculo (somente POST) |
 | `/privacidade/` | Segurança e privacidade |
 
 ### Usuários
@@ -331,14 +335,14 @@ Todas as rotas abaixo exigem login, exceto as de `/usuarios/`.
 ## Limitações conhecidas
 
 - **Bloqueio de login:** o contador fica no cache em memória do Django, então é zerado quando o servidor reinicia e não é compartilhado entre vários processos. Para produção, será preciso configurar um cache compartilhado (por exemplo, Redis).
-- **E-mail:** o sistema usa o backend de console do Django. Redefinição de senha e convites ao responsável não são enviados por e-mail de verdade; o código do convite precisa ser compartilhado manualmente.
+- **E-mail:** SMTP é opcional e configurado por variáveis no `.env`. Sem SMTP, redefinição e convite aparecem no terminal do servidor; compartilhe o código do convite manualmente.
 - **Notificações:** os alertas são gerados quando o usuário registra ou edita uma despesa ou salva um limite, e ficam gravados para consulta. Não há notificação push nem e-mail (previstos como trabalho futuro).
-- **Categorias:** só existem as 12 categorias padrão. O modelo já aceita categorias por usuário, mas não há tela para criá-las.
+- **Categorias:** categorias com movimentações não podem ser excluídas; primeiro altere ou exclua essas movimentações.
 - **Limites:** apenas limite mensal recorrente (os campos de mês e ano específicos existem no modelo, mas ainda não têm tela).
 - **Metas:** o progresso é lançado manualmente e não está ligado às movimentações.
 - **Dashboard:** os totais de entradas, saídas e saldo são acumulados (todo o histórico).
-- **Vínculo parental:** a confirmação é feita ao abrir o link/código do convite (uma requisição GET) e ainda não há fluxo de revogação do vínculo nem registro formal de consentimento.
-- **Conta:** não há exclusão de conta e de dados pela própria tela de configurações.
+- **Vínculo parental:** confirmação e revogação exigem ação explícita por formulário (POST); ainda não há registro formal de consentimento.
+- **Conta:** a exclusão pela tela Configurações remove a conta e os dados associados; a remoção de dados do servidor depende das práticas de hospedagem e dos backups.
 - **LGPD:** a tela de privacidade informa as práticas atuais, mas o projeto não passou por uma auditoria de conformidade.
 - **Arquitetura x documentação:** a documentação de planejamento prevê React, Tailwind, Node.js/Express e API REST; o projeto foi implementado em Django com páginas renderizadas no servidor. O arquivo `Ajustes_para_a_documentacao.md` traz o texto sugerido para alinhar as seções 5.4, 6.1 e 7 do documento.
 - **Código herdado:** o app `tarefas` ainda está no projeto, e `style.css` e `script.js` em `static/` são usados somente por ele.
@@ -347,11 +351,9 @@ Todas as rotas abaixo exigem login, exceto as de `/usuarios/`.
 
 **Pendências das funcionalidades atuais:**
 
-- Configurar envio real de e-mail (redefinição de senha e convite ao responsável);
-- Tela para criar e editar categorias personalizadas (RF05);
+- Configurar credenciais SMTP para envio de e-mail em produção;
 - Cache compartilhado para o bloqueio de login em produção;
-- Fluxo parental mais completo: consentimento registrado, confirmação por POST e revogação do vínculo (RF12, RNF04);
-- Exclusão de conta e dos dados pelo próprio usuário (LGPD);
+- Fluxo parental mais completo: consentimento registrado (RF12, RNF04);
 - Remover ou migrar o código-base de tarefas e seus arquivos estáticos.
 
 **Trabalhos futuros previstos na documentação:**
